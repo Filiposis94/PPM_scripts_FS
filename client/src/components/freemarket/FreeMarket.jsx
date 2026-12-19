@@ -8,7 +8,7 @@ import Player from "./Player"
 function FreeMarket(props) {
 	const { popup, showPopup } = usePopup()
 	const [settings, setSettings] = React.useState({
-		cz: 1800,
+		cz: 2000,
 		offset: 0
 	})
 	const [players, setPlayers] = React.useState([])
