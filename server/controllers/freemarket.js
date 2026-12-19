@@ -1,7 +1,7 @@
 const scrapeFreeMarket = require("../scraping_functions/freemarket")
 const scrapeSoonFreeMarket = require("../scraping_functions/soon-freemarket")
 const Player = require("../models/Player")
-const { BadRequestError } = require("../errors")
+const { BadRequestError, NotFoundError } = require("../errors")
 
 const getFreeMarket = async (req, res) => {
 	const { cz, socketId, offset } = req.query
@@ -42,12 +42,25 @@ const getSoonFreeMarket = async (_req, res) => {
 
 const updatePlayer = async (req, res) => {
 	const {
-		params: { ppmId }
+		params: { ppmId },
+		body: { interestedIn }
 	} = req
-	await Player.findOneAndUpdate({ ppmId }, req.body, {
-		new: true,
-		runValidators: true
-	})
+	const parsedPpmId = Number(ppmId)
+	if (!Number.isInteger(parsedPpmId)) {
+		throw new BadRequestError("Invalid PPM ID")
+	}
+	// Only interestedIn is user-editable; never pass req.body straight into an update
+	if (typeof interestedIn !== "boolean") {
+		throw new BadRequestError("interestedIn must be a boolean")
+	}
+	const player = await Player.findOneAndUpdate(
+		{ ppmId: parsedPpmId },
+		{ $set: { interestedIn } },
+		{ returnDocument: "after", runValidators: true }
+	)
+	if (!player) {
+		throw new NotFoundError(`No player with PPM ID ${parsedPpmId}`)
+	}
 	res.status(200).json({ msg: "Player updated" })
 }
 
